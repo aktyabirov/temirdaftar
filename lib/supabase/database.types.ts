@@ -1,0 +1,117 @@
+// Hand-written minimal Supabase schema types matching supabase/migrations/0001_init.sql.
+// Only the columns this app actually reads/writes are declared.
+
+export type Database = {
+  public: {
+    Tables: {
+      shops: {
+        Row: {
+          id: string;
+          telegram_user_id: number;
+          telegram_username: string | null;
+          display_name: string | null;
+          first_name: string | null;
+          last_name: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          telegram_user_id: number;
+          telegram_username?: string | null;
+          display_name?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["shops"]["Insert"]>;
+        Relationships: [];
+      };
+      debtors: {
+        Row: {
+          id: string;
+          shop_id: string;
+          full_name: string;
+          phone: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+          archived_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          full_name: string;
+          phone?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          archived_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["debtors"]["Insert"]>;
+        Relationships: [];
+      };
+      debts: {
+        Row: {
+          id: string;
+          shop_id: string;
+          debtor_id: string;
+          amount: number;
+          description: string | null;
+          debt_date: string;
+          due_date: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          debtor_id: string;
+          amount: number;
+          description?: string | null;
+          debt_date?: string;
+          due_date?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["debts"]["Insert"]>;
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          shop_id: string;
+          debt_id: string;
+          amount: number;
+          paid_at: string;
+          note: string | null;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          debt_id: string;
+          amount: number;
+          paid_at?: string;
+          note?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["payments"]["Insert"]>;
+        Relationships: [];
+      };
+    };
+    Views: {
+      debts_with_balance: {
+        Row: {
+          id: string;
+          shop_id: string;
+          debtor_id: string;
+          amount: number;
+          description: string | null;
+          debt_date: string;
+          due_date: string | null;
+          created_at: string;
+          remaining: number;
+          is_settled: boolean;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: Record<string, never>;
+  };
+};
