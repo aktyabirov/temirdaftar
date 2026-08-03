@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session-token";
 
-const PUBLIC_API_PATHS = new Set(["/api/auth/telegram"]);
+const PUBLIC_API_PATHS = new Set(["/api/auth/telegram", "/api/telegram/webhook"]);
 
 export async function proxy(request: NextRequest) {
   if (PUBLIC_API_PATHS.has(request.nextUrl.pathname)) {

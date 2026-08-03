@@ -16,7 +16,7 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 pb-24">
-      <h1 className="text-lg font-semibold">TemirDaftar</h1>
+      <h1 className="text-lg font-semibold">Temir Daftar</h1>
 
       {loading && (
         <div className="flex flex-col gap-4">
