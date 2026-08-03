@@ -30,25 +30,56 @@ export async function POST(request: Request) {
 
   const supabase = getSupabaseServerClient();
 
-  const { data: shop, error } = await supabase
-    .from("shops")
-    .upsert(
-      {
-        telegram_user_id: telegramUser.id,
+  const { data: membership } = await supabase
+    .from("shop_members")
+    .select("shop_id")
+    .eq("telegram_user_id", telegramUser.id)
+    .maybeSingle();
+
+  let shopId: string;
+
+  if (membership) {
+    shopId = membership.shop_id;
+    // Keep the member's display info current in case they changed their
+    // Telegram username/name since last opening the app.
+    await supabase
+      .from("shop_members")
+      .update({
         telegram_username: telegramUser.username ?? null,
         first_name: telegramUser.first_name ?? null,
         last_name: telegramUser.last_name ?? null,
-      },
-      { onConflict: "telegram_user_id" }
-    )
-    .select("id")
-    .single();
+      })
+      .eq("telegram_user_id", telegramUser.id);
+  } else {
+    // No membership anywhere yet (never joined via an invite link either) —
+    // this Telegram user becomes the owner of a brand-new shop.
+    const { data: shop, error: shopError } = await supabase
+      .from("shops")
+      .insert({})
+      .select("id")
+      .single();
 
-  if (error || !shop) {
-    return NextResponse.json({ error: "Failed to create/find shop" }, { status: 500 });
+    if (shopError || !shop) {
+      return NextResponse.json({ error: "Failed to create shop" }, { status: 500 });
+    }
+
+    const { error: memberError } = await supabase.from("shop_members").insert({
+      shop_id: shop.id,
+      telegram_user_id: telegramUser.id,
+      telegram_username: telegramUser.username ?? null,
+      first_name: telegramUser.first_name ?? null,
+      last_name: telegramUser.last_name ?? null,
+      role: "owner",
+    });
+
+    if (memberError) {
+      return NextResponse.json({ error: "Failed to create shop membership" }, { status: 500 });
+    }
+
+    shopId = shop.id;
   }
 
-  await setSessionCookie(shop.id);
+  await setSessionCookie(shopId);
 
   return NextResponse.json({ ok: true });
 }

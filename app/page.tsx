@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { TotalDebtCard } from "@/components/dashboard/total-debt-card";
@@ -16,7 +18,14 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 pb-24">
-      <h1 className="text-lg font-semibold">Temir Daftar</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">Temir Daftar</h1>
+        <Link href="/team">
+          <Button variant="outline" size="icon-sm" aria-label="Jamoa">
+            <Users />
+          </Button>
+        </Link>
+      </div>
 
       {loading && (
         <div className="flex flex-col gap-4">

@@ -1,10 +1,17 @@
 export type Shop = {
   id: string;
+  display_name: string | null;
+  created_at: string;
+};
+
+export type ShopMember = {
+  id: string;
+  shop_id: string;
   telegram_user_id: number;
   telegram_username: string | null;
-  display_name: string | null;
   first_name: string | null;
   last_name: string | null;
+  role: "owner" | "staff";
   created_at: string;
 };
 

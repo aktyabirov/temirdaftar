@@ -7,23 +7,57 @@ export type Database = {
       shops: {
         Row: {
           id: string;
-          telegram_user_id: number;
-          telegram_username: string | null;
           display_name: string | null;
-          first_name: string | null;
-          last_name: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
-          telegram_user_id: number;
-          telegram_username?: string | null;
           display_name?: string | null;
-          first_name?: string | null;
-          last_name?: string | null;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["shops"]["Insert"]>;
+        Relationships: [];
+      };
+      shop_members: {
+        Row: {
+          id: string;
+          shop_id: string;
+          telegram_user_id: number;
+          telegram_username: string | null;
+          first_name: string | null;
+          last_name: string | null;
+          role: "owner" | "staff";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          telegram_user_id: number;
+          telegram_username?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          role?: "owner" | "staff";
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["shop_members"]["Insert"]>;
+        Relationships: [];
+      };
+      shop_invites: {
+        Row: {
+          id: string;
+          shop_id: string;
+          token: string;
+          created_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          shop_id: string;
+          token: string;
+          created_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["shop_invites"]["Insert"]>;
         Relationships: [];
       };
       debtors: {
