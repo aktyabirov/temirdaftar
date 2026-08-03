@@ -1,18 +1,25 @@
 import { NextResponse } from "next/server";
 import { getShopId } from "@/lib/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { bucketKeyForDebt, isAgingBucketKey } from "@/lib/aging";
 import type { DebtorWithBalance } from "@/lib/types";
 
-export async function GET() {
+export async function GET(request: Request) {
   const shopId = await getShopId();
   if (!shopId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const bucketParam = new URL(request.url).searchParams.get("bucket");
+  const bucket = bucketParam && isAgingBucketKey(bucketParam) ? bucketParam : null;
+
   const supabase = getSupabaseServerClient();
 
   const [debtsRes, debtorsRes] = await Promise.all([
-    supabase.from("debts_with_balance").select("debtor_id, remaining").eq("shop_id", shopId),
+    supabase
+      .from("debts_with_balance")
+      .select("debtor_id, remaining, debt_date")
+      .eq("shop_id", shopId),
     supabase
       .from("debtors")
       .select("*")
@@ -26,6 +33,10 @@ export async function GET() {
 
   const outstandingByDebtor = new Map<string, number>();
   for (const debt of debtsRes.data) {
+    // With a bucket filter, only sum the portion of each debtor's debt that
+    // actually falls in that aging bucket, not their total outstanding.
+    if (bucket && bucketKeyForDebt(debt) !== bucket) continue;
+
     outstandingByDebtor.set(
       debt.debtor_id,
       (outstandingByDebtor.get(debt.debtor_id) ?? 0) + Number(debt.remaining)
@@ -34,6 +45,7 @@ export async function GET() {
 
   const debtors: DebtorWithBalance[] = debtorsRes.data
     .map((debtor) => ({ ...debtor, outstanding: outstandingByDebtor.get(debtor.id) ?? 0 }))
+    .filter((debtor) => !bucket || debtor.outstanding > 0)
     .sort((a, b) => b.outstanding - a.outstanding);
 
   return NextResponse.json({ debtors });

@@ -2,16 +2,24 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddDebtorSheet } from "@/components/debtors/add-debtor-sheet";
 import { useApi } from "@/lib/use-api";
 import { formatSom } from "@/lib/currency";
+import { AGING_BUCKET_META, isAgingBucketKey } from "@/lib/aging";
 import type { DebtorWithBalance } from "@/lib/types";
 
 export default function DebtorsPage() {
-  const { data, loading, error, reload } = useApi<{ debtors: DebtorWithBalance[] }>("/api/debtors");
+  const searchParams = useSearchParams();
+  const bucketParam = searchParams.get("bucket");
+  const bucket = bucketParam && isAgingBucketKey(bucketParam) ? bucketParam : null;
+  const bucketMeta = bucket ? AGING_BUCKET_META.find((b) => b.key === bucket) : null;
+
+  const apiUrl = bucket ? `/api/debtors?bucket=${bucket}` : "/api/debtors";
+  const { data, loading, error, reload } = useApi<{ debtors: DebtorWithBalance[] }>(apiUrl);
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
 
@@ -29,6 +37,20 @@ export default function DebtorsPage() {
           + Qo&apos;shish
         </Button>
       </div>
+
+      {bucketMeta && (
+        <Link
+          href="/debtors"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+        >
+          <span
+            className="size-2 rounded-full"
+            style={{ backgroundColor: bucketMeta.color }}
+          />
+          {bucketMeta.label} qarzdorlari
+          <span className="text-muted-foreground">×</span>
+        </Link>
+      )}
 
       <Input
         placeholder="Qidirish..."
