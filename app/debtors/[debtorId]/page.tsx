@@ -8,7 +8,7 @@ import { DebtListItem } from "@/components/debts/debt-list-item";
 import { AddDebtSheet } from "@/components/debts/add-debt-sheet";
 import { RecordPaymentSheet } from "@/components/debts/record-payment-sheet";
 import { useApi } from "@/lib/use-api";
-import { formatSom } from "@/lib/currency";
+import { formatCurrency, type CurrencyCode } from "@/lib/currency";
 import type { Debtor, DebtWithBalance } from "@/lib/types";
 
 export default function DebtorDetailPage() {
@@ -23,7 +23,17 @@ export default function DebtorDetailPage() {
   const [payingDebtId, setPayingDebtId] = useState<string | null>(null);
 
   const payingDebt = data?.debts.find((d) => d.id === payingDebtId) ?? null;
-  const totalOutstanding = data?.debts.reduce((sum, d) => sum + d.remaining, 0) ?? 0;
+
+  const totalsByCurrency = (data?.debts ?? []).reduce<Partial<Record<CurrencyCode, number>>>(
+    (totals, debt) => {
+      totals[debt.currency] = (totals[debt.currency] ?? 0) + debt.remaining;
+      return totals;
+    },
+    {}
+  );
+  const currencyTotals = (Object.entries(totalsByCurrency) as [CurrencyCode, number][]).filter(
+    ([, v]) => v > 0
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4 pb-24">
@@ -44,9 +54,17 @@ export default function DebtorDetailPage() {
             {data.debtor.phone && (
               <p className="text-sm text-muted-foreground">{data.debtor.phone}</p>
             )}
-            <p className="mt-1 text-2xl font-semibold tabular-nums">
-              {formatSom(totalOutstanding)}
-            </p>
+            {currencyTotals.length === 0 ? (
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{formatCurrency(0, "UZS")}</p>
+            ) : (
+              <div className="mt-1 flex flex-col gap-0.5">
+                {currencyTotals.map(([code, value]) => (
+                  <p key={code} className="text-2xl font-semibold tabular-nums">
+                    {formatCurrency(value, code)}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex gap-2">
@@ -81,6 +99,7 @@ export default function DebtorDetailPage() {
         onRecorded={reload}
         debtId={payingDebtId}
         remaining={payingDebt?.remaining ?? 0}
+        currency={payingDebt?.currency ?? "UZS"}
       />
     </main>
   );

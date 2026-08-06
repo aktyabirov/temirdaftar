@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatSom } from "@/lib/currency";
-import type { DebtorWithBalance } from "@/lib/types";
+import { formatCurrency, type CurrencyCode } from "@/lib/currency";
+import type { Debtor } from "@/lib/types";
 
-export function TopDebtorsList({ debtors }: { debtors: DebtorWithBalance[] }) {
+export function TopDebtorsList({
+  debtors,
+  currency,
+}: {
+  debtors: (Debtor & { outstanding: number })[];
+  currency: CurrencyCode;
+}) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
@@ -26,7 +32,9 @@ export function TopDebtorsList({ debtors }: { debtors: DebtorWithBalance[] }) {
                   className="flex items-center justify-between px-4 py-3 active:bg-muted"
                 >
                   <span className="font-medium">{debtor.full_name}</span>
-                  <span className="tabular-nums text-sm">{formatSom(debtor.outstanding)}</span>
+                  <span className="tabular-nums text-sm">
+                    {formatCurrency(debtor.outstanding, currency)}
+                  </span>
                 </Link>
               </li>
             ))}

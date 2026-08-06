@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/lib/currency";
+
 export type Shop = {
   id: string;
   display_name: string | null;
@@ -31,15 +33,20 @@ export type Debt = {
   shop_id: string;
   debtor_id: string;
   amount: number;
+  currency: CurrencyCode;
   description: string | null;
   debt_date: string;
   due_date: string | null;
+  receipt_path: string | null;
   created_at: string;
 };
 
 export type DebtWithBalance = Debt & {
   remaining: number;
   is_settled: boolean;
+  // Ephemeral signed URL, generated fresh on each fetch — only present when
+  // the API route attaches it (i.e. the debt has a receipt_path).
+  receipt_url?: string | null;
 };
 
 export type Payment = {
@@ -51,8 +58,12 @@ export type Payment = {
   note: string | null;
 };
 
+// A debtor can owe in more than one currency, so their outstanding balance
+// is a map rather than a single number.
+export type CurrencyAmounts = Partial<Record<CurrencyCode, number>>;
+
 export type DebtorWithBalance = Debtor & {
-  outstanding: number;
+  outstanding: CurrencyAmounts;
 };
 
 export type AgingBuckets = {
@@ -62,8 +73,22 @@ export type AgingBuckets = {
   b90_plus: number;
 };
 
-export type DashboardData = {
+export type CurrencyTotals = {
+  currency: CurrencyCode;
   totalOutstanding: number;
   aging: AgingBuckets;
-  topDebtors: DebtorWithBalance[];
+  topDebtors: (Debtor & { outstanding: number })[];
+};
+
+export type DashboardData = {
+  // Only currencies with any outstanding debt — a shop that's never used
+  // USD/RUB just gets one entry, so the dashboard looks unchanged for them.
+  currencies: CurrencyTotals[];
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
 };

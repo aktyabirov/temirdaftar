@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useApi } from "@/lib/use-api";
 import { useTelegramMainButton } from "@/lib/telegram";
+import { CURRENCIES, type CurrencyCode } from "@/lib/currency";
+import { compressImage } from "@/lib/image";
 import type { DebtorWithBalance } from "@/lib/types";
 
 type AddDebtSheetProps = {
@@ -43,10 +45,16 @@ export function AddDebtSheet({
   const [creatingNew, setCreatingNew] = useState(false);
   const [newDebtorName, setNewDebtorName] = useState("");
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<CurrencyCode>("UZS");
   const [description, setDescription] = useState("");
   const [debtDate, setDebtDate] = useState(todayIso());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null);
+  const [receiptPath, setReceiptPath] = useState<string | null>(null);
+  const [receiptUploading, setReceiptUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -55,9 +63,13 @@ export function AddDebtSheet({
       setCreatingNew(false);
       setNewDebtorName("");
       setAmount("");
+      setCurrency("UZS");
       setDescription("");
       setDebtDate(todayIso());
       setError(null);
+      setReceiptPreviewUrl(null);
+      setReceiptPath(null);
+      setReceiptUploading(false);
     }
   }, [open]);
 
@@ -67,9 +79,47 @@ export function AddDebtSheet({
     return all.filter((d) => d.full_name.toLowerCase().includes(search.trim().toLowerCase()));
   }, [data, search]);
 
-  const canSubmit = needsPicker
-    ? (creatingNew ? newDebtorName.trim().length > 0 : !!selectedDebtorId) && amount.trim().length > 0
-    : amount.trim().length > 0;
+  const canSubmit =
+    (needsPicker
+      ? (creatingNew ? newDebtorName.trim().length > 0 : !!selectedDebtorId) && amount.trim().length > 0
+      : amount.trim().length > 0) && !receiptUploading;
+
+  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setReceiptUploading(true);
+    setReceiptPath(null);
+    setError(null);
+
+    try {
+      const compressed = await compressImage(file);
+      setReceiptPreviewUrl(URL.createObjectURL(compressed));
+
+      const formData = new FormData();
+      formData.append("file", compressed, "receipt.jpg");
+
+      const res = await fetch("/api/receipts/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Chekni yuklab bo'lmadi");
+      setReceiptPath(json.path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chekni yuklab bo'lmadi");
+      setReceiptPreviewUrl(null);
+    } finally {
+      setReceiptUploading(false);
+    }
+  }, []);
+
+  const handleRemoveReceipt = useCallback(() => {
+    setReceiptPath(null);
+    setReceiptPreviewUrl(null);
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     const numericAmount = Number(amount);
@@ -113,8 +163,10 @@ export function AddDebtSheet({
         body: JSON.stringify({
           debtor_id: targetDebtorId,
           amount: numericAmount,
+          currency,
           description: description.trim() || undefined,
           debt_date: debtDate,
+          receipt_path: receiptPath ?? undefined,
         }),
       });
       const json = await res.json();
@@ -129,6 +181,7 @@ export function AddDebtSheet({
     }
   }, [
     amount,
+    currency,
     debtorId,
     needsPicker,
     creatingNew,
@@ -136,6 +189,7 @@ export function AddDebtSheet({
     selectedDebtorId,
     description,
     debtDate,
+    receiptPath,
     onOpenChange,
     onCreated,
   ]);
@@ -207,7 +261,24 @@ export function AddDebtSheet({
           )}
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="amount">Summa (so&apos;m)</Label>
+            <Label>Valyuta</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {CURRENCIES.map((c) => (
+                <Button
+                  key={c.code}
+                  type="button"
+                  variant={currency === c.code ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrency(c.code)}
+                >
+                  {c.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="amount">Summa</Label>
             <Input
               id="amount"
               type="number"
@@ -236,6 +307,51 @@ export function AddDebtSheet({
               value={debtDate}
               onChange={(e) => setDebtDate(e.target.value)}
             />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label>Chek (ixtiyoriy)</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            {receiptPreviewUrl ? (
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={receiptPreviewUrl}
+                  alt="Chek"
+                  className="h-16 w-16 rounded-md border object-cover"
+                />
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    {receiptUploading ? "Yuklanmoqda..." : receiptPath ? "Yuklandi ✓" : ""}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleRemoveReceipt}
+                    disabled={receiptUploading}
+                  >
+                    O&apos;chirish
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                📷 Chek rasmini qo&apos;shish
+              </Button>
+            )}
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}

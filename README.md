@@ -66,11 +66,33 @@ Schema: `shop_members` (one row per Telegram identity, `role` owner/staff)
 replaced the old 1:1 `shops.telegram_user_id` column from migration `0001`;
 `shop_invites` holds the reusable tokens. See `supabase/migrations/0002_shop_members.sql`.
 
+## Currencies, receipts, and announcements
+
+- **Currency**: each debt has a `currency` (`UZS`/`USD`/`RUB`, `lib/currency.ts`).
+  Totals are never converted or blended across currencies — the dashboard
+  (`app/page.tsx`) renders one section per currency the shop actually has
+  debt in, and `/api/dashboard` groups everything server-side per currency.
+- **Receipts**: `AddDebtSheet` compresses the picked photo client-side
+  (`lib/image.ts`) before uploading to the private `receipts` Storage bucket
+  via `/api/receipts/upload`; viewing goes through a signed URL generated
+  fresh per request in `/api/debtors/[id]/route.ts` (`receipt_url`), never a
+  stored public link.
+- **Announcements**: no admin UI — publish an update by inserting a row
+  directly in Supabase (`insert into announcements (title, body) values (...)`).
+  The bell icon in the dashboard header reads unread count per Telegram
+  identity via `shop_members.last_seen_announcement_at` (the session cookie
+  now carries `memberId` alongside `shopId` for this — see `lib/session.ts`).
+
+Schema: `supabase/migrations/0003_debts_currency.sql`, `0004_debt_receipts.sql`
+(also recreates the `debts_with_balance` view — Postgres views freeze their
+column list at creation, so adding columns to `debts` doesn't propagate on
+its own), `0005_announcements.sql`.
+
 ## Deploying
 
-1. Create a Supabase project, run **both** `supabase/migrations/0001_init.sql`
-   and `supabase/migrations/0002_shop_members.sql`, in that order, against it
-   (Supabase Studio SQL editor, or `supabase db push` once linked).
+1. Create a Supabase project, run migrations **`0001` through `0005` in
+   order** against it (Supabase Studio SQL editor, or `supabase db push`
+   once linked).
 2. Deploy to Vercel, set all six env vars in the project settings (including `APP_URL`
    pointing at the Vercel URL itself).
 3. In BotFather: `/mybots` → your bot → **Bot Settings** → **Menu Button** →

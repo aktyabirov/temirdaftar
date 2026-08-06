@@ -9,9 +9,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const shopId = await verifySessionToken(token);
+  const session = await verifySessionToken(token);
 
-  if (!shopId) {
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

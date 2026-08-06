@@ -28,6 +28,7 @@ export type Database = {
           last_name: string | null;
           role: "owner" | "staff";
           created_at: string;
+          last_seen_announcement_at: string | null;
         };
         Insert: {
           id?: string;
@@ -38,6 +39,7 @@ export type Database = {
           last_name?: string | null;
           role?: "owner" | "staff";
           created_at?: string;
+          last_seen_announcement_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["shop_members"]["Insert"]>;
         Relationships: [];
@@ -90,9 +92,11 @@ export type Database = {
           shop_id: string;
           debtor_id: string;
           amount: number;
+          currency: "UZS" | "USD" | "RUB";
           description: string | null;
           debt_date: string;
           due_date: string | null;
+          receipt_path: string | null;
           created_at: string;
         };
         Insert: {
@@ -100,9 +104,11 @@ export type Database = {
           shop_id: string;
           debtor_id: string;
           amount: number;
+          currency?: "UZS" | "USD" | "RUB";
           description?: string | null;
           debt_date?: string;
           due_date?: string | null;
+          receipt_path?: string | null;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["debts"]["Insert"]>;
@@ -128,6 +134,22 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["payments"]["Insert"]>;
         Relationships: [];
       };
+      announcements: {
+        Row: {
+          id: string;
+          title: string;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          body: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["announcements"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: {
       debts_with_balance: {
@@ -136,9 +158,11 @@ export type Database = {
           shop_id: string;
           debtor_id: string;
           amount: number;
+          currency: "UZS" | "USD" | "RUB";
           description: string | null;
           debt_date: string;
           due_date: string | null;
+          receipt_path: string | null;
           created_at: string;
           remaining: number;
           is_settled: boolean;

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getShopId } from "@/lib/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { bucketKeyForDebt, isAgingBucketKey } from "@/lib/aging";
-import type { DebtorWithBalance } from "@/lib/types";
+import { isCurrencyCode } from "@/lib/currency";
+import type { CurrencyAmounts, DebtorWithBalance } from "@/lib/types";
 
 export async function GET(request: Request) {
   const shopId = await getShopId();
@@ -10,15 +11,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const bucketParam = new URL(request.url).searchParams.get("bucket");
+  const searchParams = new URL(request.url).searchParams;
+  const bucketParam = searchParams.get("bucket");
   const bucket = bucketParam && isAgingBucketKey(bucketParam) ? bucketParam : null;
+  const currencyParam = searchParams.get("currency");
+  const currency = currencyParam && isCurrencyCode(currencyParam) ? currencyParam : null;
+  const isFiltered = !!bucket || !!currency;
 
   const supabase = getSupabaseServerClient();
 
   const [debtsRes, debtorsRes] = await Promise.all([
     supabase
       .from("debts_with_balance")
-      .select("debtor_id, remaining, debt_date")
+      .select("debtor_id, remaining, debt_date, currency")
       .eq("shop_id", shopId),
     supabase
       .from("debtors")
@@ -31,22 +36,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Failed to load debtors" }, { status: 500 });
   }
 
-  const outstandingByDebtor = new Map<string, number>();
+  const outstandingByDebtor = new Map<string, CurrencyAmounts>();
   for (const debt of debtsRes.data) {
-    // With a bucket filter, only sum the portion of each debtor's debt that
-    // actually falls in that aging bucket, not their total outstanding.
+    // With a bucket and/or currency filter, only sum the portion of each
+    // debtor's debt that actually matches, not their total outstanding.
     if (bucket && bucketKeyForDebt(debt) !== bucket) continue;
+    if (currency && debt.currency !== currency) continue;
 
-    outstandingByDebtor.set(
-      debt.debtor_id,
-      (outstandingByDebtor.get(debt.debtor_id) ?? 0) + Number(debt.remaining)
-    );
+    const amounts = outstandingByDebtor.get(debt.debtor_id) ?? {};
+    amounts[debt.currency] = (amounts[debt.currency] ?? 0) + Number(debt.remaining);
+    outstandingByDebtor.set(debt.debtor_id, amounts);
   }
 
   const debtors: DebtorWithBalance[] = debtorsRes.data
-    .map((debtor) => ({ ...debtor, outstanding: outstandingByDebtor.get(debtor.id) ?? 0 }))
-    .filter((debtor) => !bucket || debtor.outstanding > 0)
-    .sort((a, b) => b.outstanding - a.outstanding);
+    .map((debtor) => ({ ...debtor, outstanding: outstandingByDebtor.get(debtor.id) ?? {} }))
+    .filter((debtor) => !isFiltered || Object.values(debtor.outstanding).some((v) => (v ?? 0) > 0))
+    // so'm is the overwhelmingly common case, so it's the primary sort key;
+    // any USD/RUB amounts are shown alongside without affecting rank, since
+    // there's no meaningful way to compare debt across currencies without a
+    // conversion rate we've deliberately chosen not to depend on.
+    .sort((a, b) => (b.outstanding.UZS ?? 0) - (a.outstanding.UZS ?? 0));
 
   return NextResponse.json({ debtors });
 }

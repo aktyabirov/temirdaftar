@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatSom } from "@/lib/currency";
+import { formatCurrency, type CurrencyCode } from "@/lib/currency";
 import { AGING_BUCKET_META } from "@/lib/aging";
 import type { AgingBuckets } from "@/lib/types";
 
 const TRACK_HEIGHT = 128;
 
-export function AgingChart({ aging }: { aging: AgingBuckets }) {
+export function AgingChart({ aging, currency }: { aging: AgingBuckets; currency: CurrencyCode }) {
   const data = AGING_BUCKET_META.map((bucket) => ({
     key: bucket.key,
     label: bucket.label,
@@ -29,11 +29,11 @@ export function AgingChart({ aging }: { aging: AgingBuckets }) {
             return (
               <Link
                 key={bucket.key}
-                href={`/debtors?bucket=${bucket.key}`}
+                href={`/debtors?bucket=${bucket.key}&currency=${currency}`}
                 className="flex flex-1 flex-col items-center gap-1.5 rounded-md py-1 active:bg-muted"
               >
                 <span className="h-4 text-xs font-medium tabular-nums">
-                  {bucket.value > 0 ? formatSom(bucket.value) : ""}
+                  {bucket.value > 0 ? formatCurrency(bucket.value, currency) : ""}
                 </span>
                 <div
                   className="flex w-full items-end justify-center"

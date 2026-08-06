@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTelegramMainButton } from "@/lib/telegram";
-import { formatSom } from "@/lib/currency";
+import { formatCurrency, type CurrencyCode } from "@/lib/currency";
 
 type RecordPaymentSheetProps = {
   open: boolean;
@@ -21,6 +21,7 @@ type RecordPaymentSheetProps = {
   onRecorded: () => void;
   debtId: string | null;
   remaining: number;
+  currency: CurrencyCode;
 };
 
 export function RecordPaymentSheet({
@@ -29,6 +30,7 @@ export function RecordPaymentSheet({
   onRecorded,
   debtId,
   remaining,
+  currency,
 }: RecordPaymentSheetProps) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -84,12 +86,12 @@ export function RecordPaymentSheet({
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
         <SheetHeader>
           <SheetTitle>To&apos;lovni qayd etish</SheetTitle>
-          <SheetDescription>Qolgan qarz: {formatSom(remaining)}</SheetDescription>
+          <SheetDescription>Qolgan qarz: {formatCurrency(remaining, currency)}</SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-col gap-4 px-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="payment_amount">Summa (so&apos;m)</Label>
+            <Label htmlFor="payment_amount">Summa</Label>
             <Input
               id="payment_amount"
               type="number"

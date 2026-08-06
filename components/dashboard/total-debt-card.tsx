@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatSom } from "@/lib/currency";
+import { formatCurrency, type CurrencyCode } from "@/lib/currency";
 
-export function TotalDebtCard({ total }: { total: number }) {
+export function TotalDebtCard({ total, currency }: { total: number; currency: CurrencyCode }) {
   return (
     <Card>
       <CardHeader>
@@ -10,7 +10,7 @@ export function TotalDebtCard({ total }: { total: number }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-3xl font-semibold tabular-nums">{formatSom(total)}</p>
+        <p className="text-3xl font-semibold tabular-nums">{formatCurrency(total, currency)}</p>
       </CardContent>
     </Card>
   );
