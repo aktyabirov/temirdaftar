@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { CurrencySummary } from "@/components/dashboard/currency-summary";
 import { TotalDebtCard } from "@/components/dashboard/total-debt-card";
 import { AgingChart } from "@/components/dashboard/aging-chart";
 import { TopDebtorsList } from "@/components/dashboard/top-debtors-list";
@@ -52,9 +53,15 @@ export default function DashboardPage() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      {data && <CurrencySummary currencies={currencies} />}
+
       {data &&
         currencies.map((entry) => (
-          <div key={entry.currency} className="flex flex-col gap-4">
+          <div
+            key={entry.currency}
+            id={`currency-${entry.currency}`}
+            className="flex scroll-mt-4 flex-col gap-4"
+          >
             <TotalDebtCard total={entry.totalOutstanding} currency={entry.currency} />
             <AgingChart aging={entry.aging} currency={entry.currency} />
             <TopDebtorsList debtors={entry.topDebtors} currency={entry.currency} />
