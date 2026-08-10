@@ -9,11 +9,15 @@ export type Database = {
           id: string;
           display_name: string | null;
           created_at: string;
+          inactivity_notify_enabled: boolean;
+          inactivity_notify_email: string | null;
         };
         Insert: {
           id?: string;
           display_name?: string | null;
           created_at?: string;
+          inactivity_notify_enabled?: boolean;
+          inactivity_notify_email?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["shops"]["Insert"]>;
         Relationships: [];
@@ -29,6 +33,7 @@ export type Database = {
           role: "owner" | "staff";
           created_at: string;
           last_seen_announcement_at: string | null;
+          last_active_at: string | null;
         };
         Insert: {
           id?: string;
@@ -40,6 +45,7 @@ export type Database = {
           role?: "owner" | "staff";
           created_at?: string;
           last_seen_announcement_at?: string | null;
+          last_active_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["shop_members"]["Insert"]>;
         Relationships: [];

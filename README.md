@@ -88,9 +88,47 @@ Schema: `supabase/migrations/0003_debts_currency.sql`, `0004_debt_receipts.sql`
 column list at creation, so adding columns to `debts` doesn't propagate on
 its own), `0005_announcements.sql`.
 
+## Inactivity notify (business continuity)
+
+An owner-only toggle on `/team` (`components/team/inactivity-settings-card.tsx`):
+if enabled, an email is saved on `shops.inactivity_notify_email`. There is
+**no automated sending** — this is a manual, developer-run process by design.
+`shop_members.last_active_at` is updated on every login (`app/api/auth/telegram/route.ts`),
+so inactivity can actually be measured. Query it directly in Supabase when you
+want to check status:
+
+```sql
+-- Shops with the feature enabled, and their owner's contact
+select s.id as shop_id, s.inactivity_notify_email,
+  sm.first_name, sm.last_name, sm.telegram_username, sm.last_active_at
+from shops s
+join shop_members sm on sm.shop_id = s.id and sm.role = 'owner'
+where s.inactivity_notify_enabled = true;
+
+-- Of those, owners inactive 60+ days (or never logged in again after enabling)
+select s.id as shop_id, s.inactivity_notify_email,
+  sm.first_name, sm.last_name, sm.last_active_at,
+  extract(day from now() - sm.last_active_at) as days_inactive
+from shops s
+join shop_members sm on sm.shop_id = s.id and sm.role = 'owner'
+where s.inactivity_notify_enabled = true
+  and (sm.last_active_at is null or sm.last_active_at < now() - interval '60 days')
+order by sm.last_active_at asc nulls first;
+
+-- Full debtor/debt list for a specific shop, to compile into the email
+select d.full_name as debtor_name, d.phone, dt.amount, dt.currency, dt.description,
+  dt.debt_date, dt.amount - coalesce((select sum(amount) from payments p where p.debt_id = dt.id), 0) as remaining
+from debtors d
+join debts dt on dt.debtor_id = d.id
+where d.shop_id = '<SHOP_ID>'
+order by d.full_name, dt.debt_date;
+```
+
+Schema: `supabase/migrations/0006_inactivity_notify.sql`.
+
 ## Deploying
 
-1. Create a Supabase project, run migrations **`0001` through `0005` in
+1. Create a Supabase project, run migrations **`0001` through `0006` in
    order** against it (Supabase Studio SQL editor, or `supabase db push`
    once linked).
 2. Deploy to Vercel, set all six env vars in the project settings (including `APP_URL`

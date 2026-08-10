@@ -43,13 +43,15 @@ export async function POST(request: Request) {
     shopId = membership.shop_id;
     memberId = membership.id;
     // Keep the member's display info current in case they changed their
-    // Telegram username/name since last opening the app.
+    // Telegram username/name since last opening the app, and record this as
+    // their most recent activity (used for the inactivity-notify feature).
     await supabase
       .from("shop_members")
       .update({
         telegram_username: telegramUser.username ?? null,
         first_name: telegramUser.first_name ?? null,
         last_name: telegramUser.last_name ?? null,
+        last_active_at: new Date().toISOString(),
       })
       .eq("telegram_user_id", telegramUser.id);
   } else {
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
         first_name: telegramUser.first_name ?? null,
         last_name: telegramUser.last_name ?? null,
         role: "owner",
+        last_active_at: new Date().toISOString(),
       })
       .select("id")
       .single();

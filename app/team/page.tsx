@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InactivitySettingsCard } from "@/components/team/inactivity-settings-card";
 import { useApi } from "@/lib/use-api";
 import { formatDate } from "@/lib/date";
 import type { ShopMember } from "@/lib/types";
@@ -146,6 +147,8 @@ export default function TeamPage() {
           )}
         </CardContent>
       </Card>
+
+      <InactivitySettingsCard />
     </main>
   );
 }
