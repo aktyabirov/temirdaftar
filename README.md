@@ -126,12 +126,27 @@ order by d.full_name, dt.debt_date;
 
 Schema: `supabase/migrations/0006_inactivity_notify.sql`.
 
+## Nightly database backup
+
+`vercel.json` schedules a daily Vercel Cron hit to `/api/cron/backup` at
+`50 18 * * *` UTC (23:50 Tashkent, UZT is UTC+5 year-round, no DST). The route
+dumps every table (`shops` through `announcements`) as plain `insert into ...`
+SQL statements — restorable by running it after the migrations on a fresh
+Supabase project — and sends the file to `BACKUP_TELEGRAM_CHAT_ID` via the
+bot's `sendDocument`. It does **not** include Storage (receipt photos), only
+database tables. The route is exempt from the session-cookie gate in
+`proxy.ts` (Vercel's cron caller has none) and instead checks
+`Authorization: Bearer $CRON_SECRET`, which Vercel sends automatically once
+`CRON_SECRET` is set as an env var — no code change needed to wire that up.
+
+No schema change for this one — just env vars and a deploy.
+
 ## Deploying
 
 1. Create a Supabase project, run migrations **`0001` through `0006` in
    order** against it (Supabase Studio SQL editor, or `supabase db push`
    once linked).
-2. Deploy to Vercel, set all six env vars in the project settings (including `APP_URL`
+2. Deploy to Vercel, set all eight env vars in the project settings (including `APP_URL`
    pointing at the Vercel URL itself).
 3. In BotFather: `/mybots` → your bot → **Bot Settings** → **Menu Button** →
    set the URL to your deployed Vercel URL (or use `/newapp` to register it as
