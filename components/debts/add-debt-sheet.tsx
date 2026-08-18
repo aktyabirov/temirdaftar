@@ -16,7 +16,7 @@ import { useApi } from "@/lib/use-api";
 import { useTelegramMainButton } from "@/lib/telegram";
 import { CURRENCIES, type CurrencyCode } from "@/lib/currency";
 import { compressImage } from "@/lib/image";
-import type { DebtorWithBalance } from "@/lib/types";
+import type { DebtorWithBalance, DebtWithBalance } from "@/lib/types";
 
 type AddDebtSheetProps = {
   open: boolean;
@@ -24,6 +24,9 @@ type AddDebtSheetProps = {
   onCreated: () => void;
   debtorId?: string;
   debtorName?: string;
+  // When set, the sheet edits this debt (PATCH) instead of creating a new
+  // one (POST) — the debtor is fixed, no picker shown.
+  editingDebt?: DebtWithBalance | null;
 };
 
 function todayIso() {
@@ -36,8 +39,10 @@ export function AddDebtSheet({
   onCreated,
   debtorId,
   debtorName,
+  editingDebt,
 }: AddDebtSheetProps) {
-  const needsPicker = !debtorId;
+  const isEditing = !!editingDebt;
+  const needsPicker = !debtorId && !isEditing;
   const { data } = useApi<{ debtors: DebtorWithBalance[] }>(needsPicker && open ? "/api/debtors" : "");
 
   const [search, setSearch] = useState("");
@@ -48,6 +53,7 @@ export function AddDebtSheet({
   const [currency, setCurrency] = useState<CurrencyCode>("UZS");
   const [description, setDescription] = useState("");
   const [debtDate, setDebtDate] = useState(todayIso());
+  const [dueDate, setDueDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,21 +63,33 @@ export function AddDebtSheet({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) {
-      setSearch("");
-      setSelectedDebtorId(null);
-      setCreatingNew(false);
-      setNewDebtorName("");
+    if (!open) return;
+
+    setSearch("");
+    setSelectedDebtorId(null);
+    setCreatingNew(false);
+    setNewDebtorName("");
+    setError(null);
+    setReceiptUploading(false);
+
+    if (editingDebt) {
+      setAmount(String(editingDebt.amount));
+      setCurrency(editingDebt.currency);
+      setDescription(editingDebt.description ?? "");
+      setDebtDate(editingDebt.debt_date);
+      setDueDate(editingDebt.due_date ?? "");
+      setReceiptPath(editingDebt.receipt_path);
+      setReceiptPreviewUrl(editingDebt.receipt_url ?? null);
+    } else {
       setAmount("");
       setCurrency("UZS");
       setDescription("");
       setDebtDate(todayIso());
-      setError(null);
+      setDueDate("");
       setReceiptPreviewUrl(null);
       setReceiptPath(null);
-      setReceiptUploading(false);
     }
-  }, [open]);
+  }, [open, editingDebt]);
 
   const filteredDebtors = useMemo(() => {
     const all = data?.debtors ?? [];
@@ -132,6 +150,28 @@ export function AddDebtSheet({
     setError(null);
 
     try {
+      if (isEditing && editingDebt) {
+        const res = await fetch(`/api/debts/${editingDebt.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            amount: numericAmount,
+            currency,
+            description: description.trim() || undefined,
+            debt_date: debtDate,
+            due_date: dueDate || undefined,
+            receipt_path: receiptPath ?? undefined,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "Qarzni yangilab bo'lmadi");
+
+        onOpenChange(false);
+        onCreated();
+        return;
+      }
+
       let targetDebtorId = debtorId;
 
       if (needsPicker) {
@@ -166,6 +206,7 @@ export function AddDebtSheet({
           currency,
           description: description.trim() || undefined,
           debt_date: debtDate,
+          due_date: dueDate || undefined,
           receipt_path: receiptPath ?? undefined,
         }),
       });
@@ -189,7 +230,10 @@ export function AddDebtSheet({
     selectedDebtorId,
     description,
     debtDate,
+    dueDate,
     receiptPath,
+    isEditing,
+    editingDebt,
     onOpenChange,
     onCreated,
   ]);
@@ -205,9 +249,13 @@ export function AddDebtSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Yangi qarz qo&apos;shish</SheetTitle>
+          <SheetTitle>{isEditing ? "Qarzni tahrirlash" : "Yangi qarz qo'shish"}</SheetTitle>
           <SheetDescription>
-            {debtorName ? `${debtorName} uchun yangi qarz` : "Qarzdorni tanlang yoki yangisini qo'shing"}
+            {isEditing
+              ? "Qarz ma'lumotlarini o'zgartiring"
+              : debtorName
+                ? `${debtorName} uchun yangi qarz`
+                : "Qarzdorni tanlang yoki yangisini qo'shing"}
           </SheetDescription>
         </SheetHeader>
 
@@ -306,6 +354,16 @@ export function AddDebtSheet({
               type="date"
               value={debtDate}
               onChange={(e) => setDebtDate(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="due_date">To&apos;lov muddati (ixtiyoriy)</Label>
+            <Input
+              id="due_date"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
             />
           </div>
 

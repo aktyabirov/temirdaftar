@@ -4,9 +4,10 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session-token";
 const PUBLIC_API_PATHS = new Set([
   "/api/auth/telegram",
   "/api/telegram/webhook",
-  // Vercel's cron caller has no shop session cookie — this route protects
-  // itself with a CRON_SECRET bearer token check instead.
+  // Vercel's cron caller has no shop session cookie — these routes protect
+  // themselves with a CRON_SECRET bearer token check instead.
   "/api/cron/backup",
+  "/api/cron/due-reminders",
 ]);
 
 export async function proxy(request: NextRequest) {

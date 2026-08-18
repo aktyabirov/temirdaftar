@@ -29,6 +29,7 @@ export type TelegramWebApp = {
     notificationOccurred: (type: "error" | "success" | "warning") => void;
     impactOccurred: (style: "light" | "medium" | "heavy" | "rigid" | "soft") => void;
   };
+  showConfirm?: (message: string, callback: (confirmed: boolean) => void) => void;
 };
 
 declare global {
@@ -42,6 +43,19 @@ declare global {
 export function getTelegramWebApp(): TelegramWebApp | null {
   if (typeof window === "undefined") return null;
   return window.Telegram?.WebApp ?? null;
+}
+
+// Native-feeling confirm dialog inside Telegram; falls back to the browser's
+// confirm() when testing outside Telegram (e.g. local dev).
+export function confirmAction(message: string): Promise<boolean> {
+  const tg = getTelegramWebApp();
+  if (tg?.showConfirm) {
+    return new Promise((resolve) => tg.showConfirm!(message, resolve));
+  }
+  if (typeof window !== "undefined") {
+    return Promise.resolve(window.confirm(message));
+  }
+  return Promise.resolve(false);
 }
 
 // Shows Telegram's native MainButton while a form/sheet is open, wired to onClick.

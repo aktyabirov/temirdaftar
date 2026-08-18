@@ -13,14 +13,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTelegramMainButton } from "@/lib/telegram";
+import type { Debtor } from "@/lib/types";
 
 type AddDebtorSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
+  // When set, the sheet edits this debtor (PATCH) instead of creating a new
+  // one (POST).
+  editingDebtor?: Debtor | null;
 };
 
-export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheetProps) {
+export function AddDebtorSheet({
+  open,
+  onOpenChange,
+  onCreated,
+  editingDebtor,
+}: AddDebtorSheetProps) {
+  const isEditing = !!editingDebtor;
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -28,13 +38,19 @@ export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheet
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+
+    setError(null);
+    if (editingDebtor) {
+      setFullName(editingDebtor.full_name);
+      setPhone(editingDebtor.phone ?? "");
+      setNotes(editingDebtor.notes ?? "");
+    } else {
       setFullName("");
       setPhone("");
       setNotes("");
-      setError(null);
     }
-  }, [open]);
+  }, [open, editingDebtor]);
 
   const canSubmit = fullName.trim().length > 0;
 
@@ -45,8 +61,9 @@ export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheet
     setError(null);
 
     try {
-      const res = await fetch("/api/debtors", {
-        method: "POST",
+      const url = isEditing ? `/api/debtors/${editingDebtor.id}` : "/api/debtors";
+      const res = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
@@ -56,7 +73,7 @@ export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheet
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Qarzdorni yaratib bo'lmadi");
+      if (!res.ok) throw new Error(json.error ?? "Saqlab bo'lmadi");
 
       onOpenChange(false);
       onCreated();
@@ -65,7 +82,7 @@ export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheet
     } finally {
       setSubmitting(false);
     }
-  }, [canSubmit, fullName, phone, notes, onOpenChange, onCreated]);
+  }, [canSubmit, fullName, phone, notes, isEditing, editingDebtor, onOpenChange, onCreated]);
 
   useTelegramMainButton({
     text: "Saqlash",
@@ -78,7 +95,7 @@ export function AddDebtorSheet({ open, onOpenChange, onCreated }: AddDebtorSheet
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Yangi qarzdor</SheetTitle>
+          <SheetTitle>{isEditing ? "Qarzdorni tahrirlash" : "Yangi qarzdor"}</SheetTitle>
           <SheetDescription>Qarzdorning ma&apos;lumotlarini kiriting</SheetDescription>
         </SheetHeader>
 

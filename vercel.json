@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/backup",
       "schedule": "50 18 * * *"
+    },
+    {
+      "path": "/api/cron/due-reminders",
+      "schedule": "0 0 * * *"
     }
   ]
 }

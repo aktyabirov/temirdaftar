@@ -48,3 +48,63 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   return NextResponse.json({ debtor: debtorRes.data, debts });
 }
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const shopId = await getShopId();
+  if (!shopId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const body = await request.json().catch(() => null);
+  const fullName: string | undefined = body?.full_name?.trim();
+
+  if (!fullName) {
+    return NextResponse.json({ error: "full_name talab qilinadi" }, { status: 400 });
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  const { data: debtor, error } = await supabase
+    .from("debtors")
+    .update({
+      full_name: fullName,
+      phone: body?.phone || null,
+      notes: body?.notes || null,
+    })
+    .eq("id", id)
+    .eq("shop_id", shopId)
+    .select("*")
+    .single();
+
+  if (error || !debtor) {
+    return NextResponse.json({ error: "Qarzdorni yangilab bo'lmadi" }, { status: 500 });
+  }
+
+  return NextResponse.json({ debtor });
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const shopId = await getShopId();
+  if (!shopId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const supabase = getSupabaseServerClient();
+
+  // Soft delete: keeps their debt/payment history intact (and the invariant
+  // that a debt's debtor_id always resolves to something), just hides them
+  // from every list, which already filters on archived_at is null.
+  const { error } = await supabase
+    .from("debtors")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("shop_id", shopId);
+
+  if (error) {
+    return NextResponse.json({ error: "Qarzdorni o'chirib bo'lmadi" }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
