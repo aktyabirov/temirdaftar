@@ -6,6 +6,7 @@ import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { CurrencySummary } from "@/components/dashboard/currency-summary";
+import { ConvertedTotalCard } from "@/components/dashboard/converted-total-card";
 import { TotalDebtCard } from "@/components/dashboard/total-debt-card";
 import { AgingChart } from "@/components/dashboard/aging-chart";
 import { TopDebtorsList } from "@/components/dashboard/top-debtors-list";
@@ -52,6 +53,8 @@ export default function DashboardPage() {
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {data && <ConvertedTotalCard currencies={currencies} />}
 
       {data && <CurrencySummary currencies={currencies} />}
 
