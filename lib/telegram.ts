@@ -30,6 +30,7 @@ export type TelegramWebApp = {
     impactOccurred: (style: "light" | "medium" | "heavy" | "rigid" | "soft") => void;
   };
   showConfirm?: (message: string, callback: (confirmed: boolean) => void) => void;
+  openLink?: (url: string, options?: { try_instant_view?: boolean }) => void;
 };
 
 declare global {
@@ -56,6 +57,20 @@ export function confirmAction(message: string): Promise<boolean> {
     return Promise.resolve(window.confirm(message));
   }
   return Promise.resolve(false);
+}
+
+// Opens a non-Telegram URL from inside the Mini App. `openLink` keeps the
+// user inside Telegram's in-app browser instead of trying (and failing) to
+// break out to an external browser; falls back to window.open for local dev.
+export function openExternalLink(url: string) {
+  const tg = getTelegramWebApp();
+  if (tg?.openLink) {
+    tg.openLink(url);
+    return;
+  }
+  if (typeof window !== "undefined") {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 }
 
 // Shows Telegram's native MainButton while a form/sheet is open, wired to onClick.

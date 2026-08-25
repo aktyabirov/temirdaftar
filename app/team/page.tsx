@@ -8,7 +8,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { InactivitySettingsCard } from "@/components/team/inactivity-settings-card";
 import { useApi } from "@/lib/use-api";
 import { formatDate } from "@/lib/date";
+import { openExternalLink } from "@/lib/telegram";
+import { Coffee } from "lucide-react";
 import type { ShopMember } from "@/lib/types";
+
+const DONATION_URL = "https://taps.uz/aktyabirov/d?amount=30000";
 
 function memberName(member: ShopMember): string {
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
@@ -149,6 +153,24 @@ export default function TeamPage() {
       </Card>
 
       <InactivitySettingsCard />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm font-normal text-muted-foreground">
+            Dasturchini qo&apos;llab-quvvatlash
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">
+            Ilova sizga foydali bo&apos;lyaptimi? Uni yagona ishlab chiqaruvchi sifatida
+            qo&apos;llab-quvvatlab, rivojlanishiga hissa qo&apos;shishingiz mumkin.
+          </p>
+          <Button variant="outline" className="gap-2" onClick={() => openExternalLink(DONATION_URL)}>
+            <Coffee className="size-4" />
+            Bir chashka qahva ulashish
+          </Button>
+        </CardContent>
+      </Card>
     </main>
   );
 }
