@@ -8,6 +8,15 @@ import { useApi } from "@/lib/use-api";
 import type { ExchangeRates } from "@/lib/exchange-rates";
 import type { CurrencyTotals } from "@/lib/types";
 
+// Rates are exchange figures, not money amounts — always show 2 decimals
+// (formatCurrency's UZS mode strips them), just grouped for readability.
+function formatRate(n: number): string {
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(
+    /,/g,
+    " ",
+  );
+}
+
 export function ConvertedTotalCard({ currencies }: { currencies: CurrencyTotals[] }) {
   const { data: rates } = useApi<ExchangeRates>("/api/exchange-rates");
   const [selected, setSelected] = useState<CurrencyCode>("UZS");
@@ -46,9 +55,11 @@ export function ConvertedTotalCard({ currencies }: { currencies: CurrencyTotals[
           ))}
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          O&apos;zbekiston Markaziy banki kursi bo&apos;yicha taxminiy, {rates.date} holatiga
-        </p>
+        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          <span>1 $ = {formatRate(rates.rates.USD)} so&apos;m</span>
+          <span>1 ₽ = {formatRate(rates.rates.RUB)} so&apos;m</span>
+          <span>Manba: O&apos;zbekiston Markaziy banki, {rates.date} holatiga (taxminiy)</span>
+        </div>
       </CardContent>
     </Card>
   );
